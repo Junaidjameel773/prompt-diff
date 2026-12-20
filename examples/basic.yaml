@@ -1,0 +1,14 @@
+# Minimal test set. Each case fills the prompt template with `vars`
+# and checks the model output against `expect`.
+cases:
+  - id: capital-france
+    vars:
+      question: What is the capital of France? Answer with one word.
+    expect:
+      exact: Paris
+
+  - id: year-format
+    vars:
+      question: In what year did Apollo 11 land on the Moon? Answer with the year only.
+    expect:
+      regex: "^1969$"

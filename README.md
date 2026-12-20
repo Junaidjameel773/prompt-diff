@@ -1,0 +1,123 @@
+<div align="center">
+
+# prompt-diff
+
+**A/B compare prompts or models on a YAML test set, from your terminal.**
+
+[![CI](https://github.com/Junaidjameel773/prompt-diff/actions/workflows/ci.yml/badge.svg)](https://github.com/Junaidjameel773/prompt-diff/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Status](https://img.shields.io/badge/status-active%20development-orange.svg)](#roadmap)
+
+</div>
+
+---
+
+Changing a prompt or switching models is easy. Knowing whether the change made things better is
+harder. `prompt-diff` runs two variants (prompt A vs prompt B, or model X vs model Y) over the same
+YAML test set, caches every output so reruns cost nothing, shows the answers side by side, scores
+them with simple checks, and writes a markdown report you can paste into a PR.
+
+## Features
+
+| Feature | Description | Status |
+| --- | --- | --- |
+| Test set validation | `prompt-diff validate` checks a YAML test set for structure and duplicate ids | Available |
+| YAML test sets | Cases with template `vars` and `expect` checks | Planned |
+| Prompt templates | Fill `{placeholders}` in prompt files from case vars | Planned |
+| Model providers | OpenAI and Anthropic, plus a fake provider for offline tests | Planned |
+| Output cache | Disk cache keyed by provider, model, prompt, and params | Planned |
+| A/B runner | Run two variants over every case | Planned |
+| Side-by-side diff | Terminal view of both outputs with highlighted differences | Planned |
+| Exact and regex scoring | Deterministic pass/fail checks per case | Planned |
+| LLM-judge scoring | Optional model-graded comparison | Planned |
+| Markdown report | Summary table plus per-case details | Planned |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Y[tests.yaml] --> L[Test set loader]
+    P[prompt A / prompt B] --> R[A/B runner]
+    L --> R
+    R --> C{Output cache}
+    C -- miss --> M[Model provider<br/>OpenAI / Anthropic / fake]
+    M --> C
+    C -- hit --> S[Scorers<br/>exact / regex / LLM judge]
+    S --> D[Side-by-side diff<br/>terminal]
+    S --> MD[Markdown report]
+```
+
+## Quick start
+
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/Junaidjameel773/prompt-diff.git
+cd prompt-diff
+uv sync
+uv run prompt-diff validate examples/basic.yaml
+# ok: 2 cases in examples/basic.yaml
+```
+
+A test set looks like this:
+
+```yaml
+cases:
+  - id: capital-france
+    vars:
+      question: What is the capital of France? Answer with one word.
+    expect:
+      exact: Paris
+```
+
+## Configuration
+
+Copy `.env.example` to `.env`. None of these are needed for the current scaffold.
+
+| Variable | Description | Default |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | API key for OpenAI models | unset |
+| `ANTHROPIC_API_KEY` | API key for Anthropic models | unset |
+| `PROMPT_DIFF_CACHE_DIR` | Directory for cached model outputs | `.prompt-diff/cache` |
+| `PROMPT_DIFF_JUDGE_MODEL` | Model used for LLM-judge scoring | unset |
+
+## Usage
+
+| Command | Description | Status |
+| --- | --- | --- |
+| `prompt-diff version` | Print the installed version | Available |
+| `prompt-diff validate PATH` | Validate a YAML test set; exit code 1 on error | Available |
+| `prompt-diff run TESTS --a PROMPT_A --b PROMPT_B --model M` | Run both prompts over the test set | Planned |
+| `prompt-diff run TESTS --prompt P --model-a X --model-b Y` | Compare two models on one prompt | Planned |
+| `prompt-diff diff RUN_ID` | Side-by-side view of a cached run | Planned |
+| `prompt-diff report RUN_ID -o report.md` | Write a markdown report | Planned |
+| `prompt-diff cache clear` | Delete cached outputs | Planned |
+
+## Development
+
+```bash
+uv sync                    # install dependencies
+uv run pytest              # run tests
+uv run ruff check .        # lint
+uv run ruff format .       # format
+uv run ruff format --check .
+```
+
+## Roadmap
+
+**v0.1 - Core pipeline**
+Test set schema, prompt templates, provider interface with fake and OpenAI providers, output
+cache, A/B runner.
+
+**v0.2 - Compare and score**
+Exact and regex scorers, side-by-side terminal diff, markdown report, Anthropic provider.
+
+**v0.3 - Ship-ready**
+Optional LLM-judge scorer, config file, end-to-end tests, docs and examples, PyPI release.
+
+See [milestones](https://github.com/Junaidjameel773/prompt-diff/milestones) for the issue breakdown.
+
+## License
+
+[MIT](LICENSE) (c) 2026 Junaid Jameel

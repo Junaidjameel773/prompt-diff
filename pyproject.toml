@@ -1,0 +1,36 @@
+[project]
+name = "prompt-diff"
+version = "0.0.1"
+description = "A/B compare prompts or models on a YAML test set, with cached outputs, side-by-side diffs, scoring, and markdown reports."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Junaid Jameel" }]
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=6.0",
+    "typer>=0.12",
+]
+
+[project.scripts]
+prompt-diff = "prompt_diff.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
