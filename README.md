@@ -27,7 +27,7 @@ them with simple checks, and writes a markdown report you can paste into a PR.
 | Prompt templates | Fill `{placeholders}` in prompt files from case vars (`{{` / `}}` for literal braces) | Available |
 | Model providers | `openai:<model>` and `fake:<model>` (offline, echoes the prompt) | Available |
 | Anthropic provider | `anthropic:<model>` | Planned |
-| Output cache | Disk cache keyed by provider, model, prompt, and params | Planned |
+| Output cache | Disk cache keyed by provider, model, prompt, and params; `prompt-diff cache clear` empties it | Available |
 | A/B runner | Run two variants over every case | Planned |
 | Side-by-side diff | Terminal view of both outputs with highlighted differences | Planned |
 | Exact and regex scoring | Deterministic pass/fail checks per case | Planned |
@@ -94,7 +94,7 @@ needed; the `fake` provider needs none.
 | `prompt-diff run TESTS --prompt P --model-a X --model-b Y` | Compare two models on one prompt | Planned |
 | `prompt-diff diff RUN_ID` | Side-by-side view of a cached run | Planned |
 | `prompt-diff report RUN_ID -o report.md` | Write a markdown report | Planned |
-| `prompt-diff cache clear` | Delete cached outputs | Planned |
+| `prompt-diff cache clear` | Delete cached outputs and print how many were removed | Available |
 
 ## Development
 
