@@ -1,5 +1,9 @@
 """Model provider contract, the fake provider, and name resolution."""
 
+import json
+import os
+import urllib.error
+import urllib.request
 from typing import Any, Protocol
 
 
@@ -23,7 +27,46 @@ class FakeProvider:
         return self.answers.get(prompt, prompt)
 
 
-PROVIDERS: dict[str, type] = {"fake": FakeProvider}
+class OpenAIProvider:
+    """OpenAI Chat Completions over stdlib urllib. Params default to `temperature=0`."""
+
+    url = "https://api.openai.com/v1/chat/completions"
+
+    def complete(self, prompt: str, model: str, params: dict[str, Any]) -> str:
+        key = os.environ.get("OPENAI_API_KEY")
+        if not key:
+            raise ProviderError("OPENAI_API_KEY is not set")
+        body = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0,
+            **params,
+        }
+        req = urllib.request.Request(
+            self.url,
+            data=json.dumps(body).encode(),
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.load(resp)
+        except urllib.error.HTTPError as e:
+            raise ProviderError(f"openai HTTP {e.code}: {_api_error(e)}") from e
+        except urllib.error.URLError as e:
+            raise ProviderError(f"openai request failed: {e.reason}") from e
+        return data["choices"][0]["message"]["content"]
+
+
+def _api_error(e: urllib.error.HTTPError) -> str:
+    """Pull `error.message` out of an API error body, falling back to the raw text."""
+    raw = e.read().decode(errors="replace")
+    try:
+        return json.loads(raw)["error"]["message"]
+    except (ValueError, KeyError, TypeError):
+        return raw or str(e.reason)
+
+
+PROVIDERS: dict[str, type] = {"fake": FakeProvider, "openai": OpenAIProvider}
 
 
 def get_provider(name: str) -> Provider:

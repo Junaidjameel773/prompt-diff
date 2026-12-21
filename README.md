@@ -25,7 +25,8 @@ them with simple checks, and writes a markdown report you can paste into a PR.
 | Test set validation | `prompt-diff validate` checks a YAML test set for structure and duplicate ids | Available |
 | YAML test sets | Cases with template `vars` and `expect` checks | Planned |
 | Prompt templates | Fill `{placeholders}` in prompt files from case vars (`{{` / `}}` for literal braces) | Available |
-| Model providers | OpenAI and Anthropic, plus a fake provider for offline tests | Planned |
+| Model providers | `openai:<model>` and `fake:<model>` (offline, echoes the prompt) | Available |
+| Anthropic provider | `anthropic:<model>` | Planned |
 | Output cache | Disk cache keyed by provider, model, prompt, and params | Planned |
 | A/B runner | Run two variants over every case | Planned |
 | Side-by-side diff | Terminal view of both outputs with highlighted differences | Planned |
@@ -73,7 +74,8 @@ cases:
 
 ## Configuration
 
-Copy `.env.example` to `.env`. None of these are needed for the current scaffold.
+Set these in your environment (see `.env.example`). Only the key for the provider you use is
+needed; the `fake` provider needs none.
 
 | Variable | Description | Default |
 | --- | --- | --- |
