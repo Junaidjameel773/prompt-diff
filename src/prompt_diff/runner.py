@@ -1,0 +1,59 @@
+"""A/B runner: render both variants for every case, complete them, and save the run."""
+
+import json
+import secrets
+from datetime import datetime
+from pathlib import Path
+
+from prompt_diff.cache import cached_complete
+from prompt_diff.prompts import load_prompt, render
+from prompt_diff.providers import get_provider, parse_model
+from prompt_diff.testset import load_testset
+
+RUNS_DIR = Path(".prompt-diff/runs")
+
+
+def run_ab(testset: Path, variants: dict[str, dict[str, str]], use_cache: bool = True) -> dict:
+    """Run variants `a` and `b` over a test set; each is `{"prompt": path, "model": spec}`.
+
+    Everything is loaded, resolved, and rendered before the first model call, so a bad prompt
+    path, provider name, or missing variable fails fast without spending any API calls.
+    """
+    cases = load_testset(testset)
+    resolved = {}
+    for name, v in variants.items():
+        provider_name, model = parse_model(v["model"])
+        template = load_prompt(Path(v["prompt"]))
+        resolved[name] = (template, get_provider(provider_name), provider_name, model)
+
+    rendered = [
+        (case, {name: render(r[0], case) for name, r in resolved.items()}) for case in cases
+    ]
+
+    results = []
+    for case, prompts in rendered:
+        row = {"id": case.id, "vars": case.vars, "expect": case.expect}
+        for name, (_, provider, provider_name, model) in resolved.items():
+            prompt = prompts[name]
+            if use_cache:
+                row[name] = cached_complete(provider, provider_name, model, prompt, {})
+            else:
+                row[name] = provider.complete(prompt, model, {})
+        results.append(row)
+
+    now = datetime.now()
+    return {
+        "run_id": f"{now:%Y%m%d-%H%M%S}-{secrets.token_hex(2)}",
+        "created": now.isoformat(timespec="seconds"),
+        "testset": str(testset),
+        "variants": variants,
+        "cases": results,
+    }
+
+
+def save_run(run: dict, runs_dir: Path = RUNS_DIR) -> Path:
+    """Write the run to `<runs_dir>/<run_id>.json` and return the path."""
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    path = runs_dir / f"{run['run_id']}.json"
+    path.write_text(json.dumps(run, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path

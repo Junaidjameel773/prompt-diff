@@ -7,6 +7,9 @@ import typer
 
 from prompt_diff import __version__
 from prompt_diff.cache import cache_dir, clear_cache
+from prompt_diff.prompts import PromptError
+from prompt_diff.providers import ProviderError
+from prompt_diff.runner import run_ab, save_run
 from prompt_diff.testset import TestSetError, load_testset
 
 app = typer.Typer(help="A/B compare prompts or models on a YAML test set.", no_args_is_help=True)
@@ -29,6 +32,45 @@ def validate(path: Annotated[Path, typer.Argument(help="Path to a YAML test set.
         typer.echo(f"error: {e}", err=True)
         raise typer.Exit(1) from e
     typer.echo(f"ok: {len(cases)} cases in {path}")
+
+
+USAGE = (
+    "use either --a A --b B --model M (compare prompts) "
+    "or --prompt P --model-a X --model-b Y (compare models)"
+)
+
+
+@app.command()
+def run(
+    tests: Annotated[Path, typer.Argument(help="Path to a YAML test set.")],
+    a: Annotated[str | None, typer.Option("--a", help="Prompt file for variant A.")] = None,
+    b: Annotated[str | None, typer.Option("--b", help="Prompt file for variant B.")] = None,
+    model: Annotated[str | None, typer.Option(help="provider:model for both prompts.")] = None,
+    prompt: Annotated[str | None, typer.Option(help="Prompt file for both models.")] = None,
+    model_a: Annotated[str | None, typer.Option(help="provider:model for variant A.")] = None,
+    model_b: Annotated[str | None, typer.Option(help="provider:model for variant B.")] = None,
+    no_cache: Annotated[bool, typer.Option("--no-cache", help="Skip the output cache.")] = False,
+) -> None:
+    """Run two variants (two prompts or two models) over every case and save the results."""
+    if a and b and model and not (prompt or model_a or model_b):
+        variants = {"a": {"prompt": a, "model": model}, "b": {"prompt": b, "model": model}}
+    elif prompt and model_a and model_b and not (a or b or model):
+        variants = {
+            "a": {"prompt": prompt, "model": model_a},
+            "b": {"prompt": prompt, "model": model_b},
+        }
+    else:
+        typer.echo(f"error: {USAGE}", err=True)
+        raise typer.Exit(2)
+    try:
+        result = run_ab(tests, variants, use_cache=not no_cache)
+    except (TestSetError, PromptError, ProviderError) as e:
+        typer.echo(f"error: {e}", err=True)
+        raise typer.Exit(1) from e
+    path = save_run(result)
+    differ = sum(c["a"] != c["b"] for c in result["cases"])
+    typer.echo(f"run {result['run_id']}: {len(result['cases'])} cases, {differ} differ")
+    typer.echo(f"saved {path}")
 
 
 @cache_app.command("clear")
