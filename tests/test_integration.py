@@ -69,3 +69,20 @@ def test_no_cache_forces_fresh_calls(workdir, monkeypatch):
     fresh = use_fake(monkeypatch)
     assert run("--no-cache").exit_code == 0
     assert fresh.calls == 4
+
+
+def test_bad_testset_path_is_readable_error(workdir):
+    args = ["run", "missing.yaml", "--a", "a.txt", "--b", "b.txt", "--model", "fake:echo"]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 1
+    assert "error: cannot read missing.yaml" in result.output
+    assert "Traceback" not in result.output
+    assert saved_runs(workdir) == []
+
+
+def test_bad_provider_is_readable_error(workdir):
+    args = ["run", str(EXAMPLE), "--prompt", "a.txt", "--model-a", "fake:x", "--model-b", "nope:y"]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 1
+    assert "error: unknown provider 'nope' (valid: " in result.output
+    assert saved_runs(workdir) == []
