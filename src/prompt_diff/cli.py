@@ -12,6 +12,7 @@ from prompt_diff.cache import cache_dir, clear_cache
 from prompt_diff.diff import render_diff
 from prompt_diff.prompts import PromptError
 from prompt_diff.providers import ProviderError
+from prompt_diff.report import render_report
 from prompt_diff.runner import RunError, load_run, run_ab, save_run
 from prompt_diff.testset import TestSetError, load_testset
 
@@ -93,6 +94,24 @@ def diff(
         raise typer.Exit(1) from e
     width = shutil.get_terminal_size().columns
     typer.echo(render_diff(run, width, color=sys.stdout.isatty(), only_changed=only_changed))
+
+
+@app.command()
+def report(
+    run_id: Annotated[str, typer.Argument(help="Run id, or `latest` for the newest run.")],
+    output: Annotated[
+        Path | None, typer.Option("-o", "--output", help="Write to this file instead of stdout.")
+    ] = None,
+) -> None:
+    """Write a markdown report of a saved run."""
+    try:
+        markdown = render_report(load_run(run_id))
+        if output:
+            output.write_text(markdown, encoding="utf-8")
+    except (RunError, OSError) as e:
+        typer.echo(f"error: {e}", err=True)
+        raise typer.Exit(1) from e
+    typer.echo(f"wrote {output}" if output else markdown.rstrip("\n"))
 
 
 @cache_app.command("clear")

@@ -32,7 +32,7 @@ them with simple checks, and writes a markdown report you can paste into a PR.
 | Side-by-side diff | Terminal view of both outputs with highlighted differences (color on a TTY, `sdiff`-style `\|` `<` `>` markers always) | Available |
 | Exact and regex scoring | `expect.exact` (whitespace-stripped; `ignore_case: true` optional) and `expect.regex` (`re.search`); cases without checks are `unscored` | Available |
 | LLM-judge scoring | Optional model-graded comparison | Planned |
-| Markdown report | Summary table plus per-case details | Planned |
+| Markdown report | Pass rate and wins / losses / ties per variant, then both outputs per case | Available |
 
 ## Architecture
 
@@ -100,7 +100,7 @@ needed; the `fake` provider needs none.
 | `prompt-diff run TESTS --a PROMPT_A --b PROMPT_B --model M` | Run both prompts over the test set (`--no-cache` to skip the cache) | Available |
 | `prompt-diff run TESTS --prompt P --model-a X --model-b Y` | Compare two models on one prompt; models are `provider:model` | Available |
 | `prompt-diff diff RUN_ID` | Side-by-side view of a saved run with A/B pass/fail per case; `RUN_ID` can be `latest`; `--only-changed` hides identical outputs | Available |
-| `prompt-diff report RUN_ID -o report.md` | Write a markdown report | Planned |
+| `prompt-diff report RUN_ID -o report.md` | Write a markdown report (stdout without `-o`); `RUN_ID` can be `latest` | Available |
 | `prompt-diff cache clear` | Delete cached outputs and print how many were removed | Available |
 
 ## Development
