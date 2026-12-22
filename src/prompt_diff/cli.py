@@ -1,5 +1,7 @@
 """Command-line interface."""
 
+import shutil
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -7,9 +9,10 @@ import typer
 
 from prompt_diff import __version__
 from prompt_diff.cache import cache_dir, clear_cache
+from prompt_diff.diff import render_diff
 from prompt_diff.prompts import PromptError
 from prompt_diff.providers import ProviderError
-from prompt_diff.runner import run_ab, save_run
+from prompt_diff.runner import RunError, load_run, run_ab, save_run
 from prompt_diff.testset import TestSetError, load_testset
 
 app = typer.Typer(help="A/B compare prompts or models on a YAML test set.", no_args_is_help=True)
@@ -73,6 +76,23 @@ def run(
     for name, t in result["totals"].items():
         typer.echo(f"{name.upper()}: {t['pass']} pass, {t['fail']} fail, {t['unscored']} unscored")
     typer.echo(f"saved {path}")
+
+
+@app.command()
+def diff(
+    run_id: Annotated[str, typer.Argument(help="Run id, or `latest` for the newest run.")],
+    only_changed: Annotated[
+        bool, typer.Option("--only-changed", help="Hide cases where A and B are identical.")
+    ] = False,
+) -> None:
+    """Show outputs A and B side by side for every case of a saved run."""
+    try:
+        run = load_run(run_id)
+    except RunError as e:
+        typer.echo(f"error: {e}", err=True)
+        raise typer.Exit(1) from e
+    width = shutil.get_terminal_size().columns
+    typer.echo(render_diff(run, width, color=sys.stdout.isatty(), only_changed=only_changed))
 
 
 @cache_app.command("clear")

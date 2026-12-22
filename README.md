@@ -29,7 +29,7 @@ them with simple checks, and writes a markdown report you can paste into a PR.
 | Anthropic provider | `anthropic:<model>` | Planned |
 | Output cache | Disk cache keyed by provider, model, prompt, and params; `prompt-diff cache clear` empties it | Available |
 | A/B runner | Run two prompts or two models over every case; results saved to `.prompt-diff/runs/<run_id>.json` | Available |
-| Side-by-side diff | Terminal view of both outputs with highlighted differences | Planned |
+| Side-by-side diff | Terminal view of both outputs with highlighted differences (color on a TTY, `sdiff`-style `\|` `<` `>` markers always) | Available |
 | Exact and regex scoring | `expect.exact` (whitespace-stripped; `ignore_case: true` optional) and `expect.regex` (`re.search`); cases without checks are `unscored` | Available |
 | LLM-judge scoring | Optional model-graded comparison | Planned |
 | Markdown report | Summary table plus per-case details | Planned |
@@ -99,7 +99,7 @@ needed; the `fake` provider needs none.
 | `prompt-diff validate PATH` | Validate a YAML test set; exit code 1 on error | Available |
 | `prompt-diff run TESTS --a PROMPT_A --b PROMPT_B --model M` | Run both prompts over the test set (`--no-cache` to skip the cache) | Available |
 | `prompt-diff run TESTS --prompt P --model-a X --model-b Y` | Compare two models on one prompt; models are `provider:model` | Available |
-| `prompt-diff diff RUN_ID` | Side-by-side view of a cached run | Planned |
+| `prompt-diff diff RUN_ID` | Side-by-side view of a saved run with A/B pass/fail per case; `RUN_ID` can be `latest`; `--only-changed` hides identical outputs | Available |
 | `prompt-diff report RUN_ID -o report.md` | Write a markdown report | Planned |
 | `prompt-diff cache clear` | Delete cached outputs and print how many were removed | Available |
 
