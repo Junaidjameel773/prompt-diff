@@ -23,14 +23,14 @@ them with simple checks, and writes a markdown report you can paste into a PR.
 | Feature | Description | Status |
 | --- | --- | --- |
 | Test set validation | `prompt-diff validate` checks a YAML test set for structure and duplicate ids | Available |
-| YAML test sets | Cases with template `vars` and `expect` checks | Planned |
+| YAML test sets | Cases with template `vars` and `expect` checks | Available |
 | Prompt templates | Fill `{placeholders}` in prompt files from case vars (`{{` / `}}` for literal braces) | Available |
 | Model providers | `openai:<model>` and `fake:<model>` (offline, echoes the prompt) | Available |
 | Anthropic provider | `anthropic:<model>` | Planned |
 | Output cache | Disk cache keyed by provider, model, prompt, and params; `prompt-diff cache clear` empties it | Available |
 | A/B runner | Run two prompts or two models over every case; results saved to `.prompt-diff/runs/<run_id>.json` | Available |
 | Side-by-side diff | Terminal view of both outputs with highlighted differences | Planned |
-| Exact and regex scoring | Deterministic pass/fail checks per case | Planned |
+| Exact and regex scoring | `expect.exact` (whitespace-stripped; `ignore_case: true` optional) and `expect.regex` (`re.search`); cases without checks are `unscored` | Available |
 | LLM-judge scoring | Optional model-graded comparison | Planned |
 | Markdown report | Summary table plus per-case details | Planned |
 
@@ -69,8 +69,15 @@ cases:
     vars:
       question: What is the capital of France? Answer with one word.
     expect:
-      exact: Paris
+      exact: Paris        # whitespace-stripped; add `ignore_case: true` if needed
+  - id: year-format
+    vars:
+      question: In what year did Apollo 11 land on the Moon?
+    expect:
+      regex: "1969"       # passes when re.search finds a match
 ```
+
+Cases without `exact` or `regex` are reported as `unscored`, not failed.
 
 ## Configuration
 
