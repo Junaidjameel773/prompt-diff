@@ -26,7 +26,7 @@ them with simple checks, and writes a markdown report you can paste into a PR.
 | YAML test sets | Cases with template `vars` and `expect` checks | Available |
 | Prompt templates | Fill `{placeholders}` in prompt files from case vars (`{{` / `}}` for literal braces) | Available |
 | Model providers | `openai:<model>` and `fake:<model>` (offline, echoes the prompt) | Available |
-| Anthropic provider | `anthropic:<model>` | Planned |
+| Anthropic provider | `anthropic:<model>` via the Messages API (`temperature=0`, `max_tokens=1024` by default) | Available |
 | Output cache | Disk cache keyed by provider, model, prompt, and params; `prompt-diff cache clear` empties it | Available |
 | A/B runner | Run two prompts or two models over every case; results saved to `.prompt-diff/runs/<run_id>.json` | Available |
 | Side-by-side diff | Terminal view of both outputs with highlighted differences (color on a TTY, `sdiff`-style `\|` `<` `>` markers always) | Available |
@@ -87,7 +87,7 @@ needed; the `fake` provider needs none.
 | Variable | Description | Default |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | API key for OpenAI models | unset |
-| `ANTHROPIC_API_KEY` | API key for Anthropic models | unset |
+| `ANTHROPIC_API_KEY` | API key for Anthropic models (`anthropic:<model>`) | unset |
 | `PROMPT_DIFF_CACHE_DIR` | Directory for cached model outputs | `.prompt-diff/cache` |
 | `PROMPT_DIFF_JUDGE_MODEL` | Model used for LLM-judge scoring | unset |
 
