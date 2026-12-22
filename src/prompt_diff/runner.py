@@ -14,6 +14,10 @@ from prompt_diff.testset import load_testset
 RUNS_DIR = Path(".prompt-diff/runs")
 
 
+class RunError(ValueError):
+    """Raised when a saved run cannot be found or read."""
+
+
 def run_ab(testset: Path, variants: dict[str, dict[str, str]], use_cache: bool = True) -> dict:
     """Run variants `a` and `b` over a test set; each is `{"prompt": path, "model": spec}`.
 
@@ -60,3 +64,28 @@ def save_run(run: dict, runs_dir: Path = RUNS_DIR) -> Path:
     path = runs_dir / f"{run['run_id']}.json"
     path.write_text(json.dumps(run, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
+
+
+def load_run(run_id: str, runs_dir: Path = RUNS_DIR) -> dict:
+    """Load a saved run by id; `latest` picks the newest. Unscored (v0.1) runs are scored here."""
+    if run_id == "latest":
+        paths = sorted(runs_dir.glob("*.json"))  # run ids start with a timestamp
+        if not paths:
+            raise RunError(f"no runs in {runs_dir}")
+        path = paths[-1]
+    else:
+        path = runs_dir / f"{run_id}.json"
+    try:
+        run = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        raise RunError(f"no run {run_id!r} in {runs_dir}") from e
+    except ValueError as e:
+        raise RunError(f"cannot parse {path}: {e}") from e
+    for case in run["cases"]:
+        case.setdefault("score", {v: score(case[v], case.get("expect", {})) for v in ("a", "b")})
+    return run
+
+
+def describe(variant: dict[str, str]) -> str:
+    """One-line label for a variant, e.g. `a.txt on openai:gpt-4o-mini`."""
+    return f"{variant['prompt']} on {variant['model']}"
