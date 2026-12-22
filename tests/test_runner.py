@@ -80,6 +80,7 @@ def test_cli_run_prompts(files, tmp_path):
     )
     assert result.exit_code == 0, result.output
     assert "2 cases, 1 differ" in result.output
+    assert "A: 0 pass, 1 fail, 1 unscored" in result.output
     [saved] = (tmp_path / ".prompt-diff" / "runs").glob("*.json")
     run = json.loads(saved.read_text(encoding="utf-8"))
     assert run["run_id"] in result.output
