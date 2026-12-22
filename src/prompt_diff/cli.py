@@ -70,6 +70,8 @@ def run(
     path = save_run(result)
     differ = sum(c["a"] != c["b"] for c in result["cases"])
     typer.echo(f"run {result['run_id']}: {len(result['cases'])} cases, {differ} differ")
+    for name, t in result["totals"].items():
+        typer.echo(f"{name.upper()}: {t['pass']} pass, {t['fail']} fail, {t['unscored']} unscored")
     typer.echo(f"saved {path}")
 
 

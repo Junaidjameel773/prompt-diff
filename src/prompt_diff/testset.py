@@ -1,5 +1,6 @@
 """Load and validate YAML test sets."""
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -46,5 +47,10 @@ def load_testset(path: Path) -> list[Case]:
         for key in ("vars", "expect"):
             if not isinstance(raw.get(key, {}), dict):
                 raise TestSetError(f"case {case_id!r}: '{key}' must be a mapping")
+        if "regex" in raw.get("expect", {}):
+            try:
+                re.compile(str(raw["expect"]["regex"]))
+            except re.error as e:
+                raise TestSetError(f"case {case_id!r}: invalid regex: {e}") from e
         cases.append(Case(id=case_id, vars=raw.get("vars", {}), expect=raw.get("expect", {})))
     return cases

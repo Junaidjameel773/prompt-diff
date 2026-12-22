@@ -38,10 +38,15 @@ def test_run_ab_prompt_vs_prompt(files):
     run = run_ab("t.yaml", prompts_variants())
     assert run["testset"] == "t.yaml"
     assert run["variants"] == prompts_variants()
+    unscored = {"a": "unscored", "b": "unscored"}
+    failed = {"a": "fail", "b": "fail"}
     assert run["cases"] == [
-        {"id": "c1", "vars": {"q": "one"}, "expect": {}, "a": "A one", "b": "B one"},
-        {"id": "c2", "vars": {"q": "two"}, "expect": {"exact": "two"}, "a": "B two", "b": "B two"},
+        {"id": "c1", "vars": {"q": "one"}, "expect": {}, "a": "A one", "b": "B one"}
+        | {"score": unscored},
+        {"id": "c2", "vars": {"q": "two"}, "expect": {"exact": "two"}, "a": "B two", "b": "B two"}
+        | {"score": failed},
     ]
+    assert run["totals"]["a"] == {"pass": 0, "fail": 1, "unscored": 1}
     assert files.calls == 4
 
 

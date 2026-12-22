@@ -8,6 +8,7 @@ from pathlib import Path
 from prompt_diff.cache import cached_complete
 from prompt_diff.prompts import load_prompt, render
 from prompt_diff.providers import get_provider, parse_model
+from prompt_diff.scoring import score, totals
 from prompt_diff.testset import load_testset
 
 RUNS_DIR = Path(".prompt-diff/runs")
@@ -39,6 +40,7 @@ def run_ab(testset: Path, variants: dict[str, dict[str, str]], use_cache: bool =
                 row[name] = cached_complete(provider, provider_name, model, prompt, {})
             else:
                 row[name] = provider.complete(prompt, model, {})
+        row["score"] = {name: score(row[name], case.expect) for name in resolved}
         results.append(row)
 
     now = datetime.now()
@@ -48,6 +50,7 @@ def run_ab(testset: Path, variants: dict[str, dict[str, str]], use_cache: bool =
         "testset": str(testset),
         "variants": variants,
         "cases": results,
+        "totals": {name: totals(results, name) for name in resolved},
     }
 
 
