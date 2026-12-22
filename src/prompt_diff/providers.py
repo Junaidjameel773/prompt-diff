@@ -1,4 +1,4 @@
-"""Model provider contract, the fake provider, and name resolution."""
+"""Model provider contract, the fake / OpenAI / Anthropic providers, and name resolution."""
 
 import json
 import os
@@ -42,19 +42,45 @@ class OpenAIProvider:
             "temperature": 0,
             **params,
         }
-        req = urllib.request.Request(
-            self.url,
-            data=json.dumps(body).encode(),
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.load(resp)
-        except urllib.error.HTTPError as e:
-            raise ProviderError(f"openai HTTP {e.code}: {_api_error(e)}") from e
-        except urllib.error.URLError as e:
-            raise ProviderError(f"openai request failed: {e.reason}") from e
+        data = _post_json("openai", self.url, body, {"Authorization": f"Bearer {key}"})
         return data["choices"][0]["message"]["content"]
+
+
+class AnthropicProvider:
+    """Anthropic Messages API over stdlib urllib. Defaults: `temperature=0`, `max_tokens=1024`."""
+
+    url = "https://api.anthropic.com/v1/messages"
+
+    def complete(self, prompt: str, model: str, params: dict[str, Any]) -> str:
+        key = os.environ.get("ANTHROPIC_API_KEY")
+        if not key:
+            raise ProviderError("ANTHROPIC_API_KEY is not set")
+        body = {
+            "model": model,
+            "max_tokens": 1024,  # required by the API
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0,
+            **params,
+        }
+        headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
+        data = _post_json("anthropic", self.url, body, headers)
+        return "".join(block["text"] for block in data["content"] if block["type"] == "text")
+
+
+def _post_json(name: str, url: str, body: dict, headers: dict[str, str]) -> Any:
+    """POST `body` as JSON and return the parsed reply; failures become ProviderError."""
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode(),
+        headers={**headers, "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.load(resp)
+    except urllib.error.HTTPError as e:
+        raise ProviderError(f"{name} HTTP {e.code}: {_api_error(e)}") from e
+    except urllib.error.URLError as e:
+        raise ProviderError(f"{name} request failed: {e.reason}") from e
 
 
 def _api_error(e: urllib.error.HTTPError) -> str:
@@ -66,7 +92,11 @@ def _api_error(e: urllib.error.HTTPError) -> str:
         return raw or str(e.reason)
 
 
-PROVIDERS: dict[str, type] = {"fake": FakeProvider, "openai": OpenAIProvider}
+PROVIDERS: dict[str, type] = {
+    "anthropic": AnthropicProvider,
+    "fake": FakeProvider,
+    "openai": OpenAIProvider,
+}
 
 
 def get_provider(name: str) -> Provider:
