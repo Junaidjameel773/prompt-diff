@@ -10,6 +10,7 @@ import typer
 from prompt_diff import __version__
 from prompt_diff.cache import cache_dir, clear_cache
 from prompt_diff.diff import render_diff
+from prompt_diff.judge import judge_summary
 from prompt_diff.prompts import PromptError
 from prompt_diff.providers import ProviderError
 from prompt_diff.report import render_report
@@ -54,6 +55,13 @@ def run(
     model_a: Annotated[str | None, typer.Option(help="provider:model for variant A.")] = None,
     model_b: Annotated[str | None, typer.Option(help="provider:model for variant B.")] = None,
     no_cache: Annotated[bool, typer.Option("--no-cache", help="Skip the output cache.")] = False,
+    judge: Annotated[
+        bool, typer.Option("--judge", help="LLM-judge every case, not only `expect.judge` ones.")
+    ] = False,
+    judge_model: Annotated[
+        str | None,
+        typer.Option(envvar="PROMPT_DIFF_JUDGE_MODEL", help="provider:model for the LLM judge."),
+    ] = None,
 ) -> None:
     """Run two variants (two prompts or two models) over every case and save the results."""
     if a and b and model and not (prompt or model_a or model_b):
@@ -67,7 +75,9 @@ def run(
         typer.echo(f"error: {USAGE}", err=True)
         raise typer.Exit(2)
     try:
-        result = run_ab(tests, variants, use_cache=not no_cache)
+        result = run_ab(
+            tests, variants, use_cache=not no_cache, judge_model=judge_model, judge_all=judge
+        )
     except (TestSetError, PromptError, ProviderError) as e:
         typer.echo(f"error: {e}", err=True)
         raise typer.Exit(1) from e
@@ -76,6 +86,12 @@ def run(
     typer.echo(f"run {result['run_id']}: {len(result['cases'])} cases, {differ} differ")
     for name, t in result["totals"].items():
         typer.echo(f"{name.upper()}: {t['pass']} pass, {t['fail']} fail, {t['unscored']} unscored")
+    if verdicts := judge_summary(result["cases"]):
+        typer.echo(f"judge: {verdicts}")
+    if not judge_model and (judge or any("judge" in c["expect"] for c in result["cases"])):
+        typer.echo(
+            "warning: judge checks skipped, set PROMPT_DIFF_JUDGE_MODEL or --judge-model", err=True
+        )
     typer.echo(f"saved {path}")
 
 

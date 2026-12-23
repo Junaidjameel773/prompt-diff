@@ -50,6 +50,8 @@ def render_diff(run: dict, width: int, color: bool = False, only_changed: bool =
         out += ["", "no cases with differing outputs"]
     for case in cases:
         header = f"== {case['id']}  A: {case['score']['a']}  B: {case['score']['b']}"
+        if "judge" in case:
+            header += f"  judge: {case['judge']}"
         out += ["", typer.style(header, bold=True) if color else header]
         out += side_by_side(case["a"], case["b"], width, color)
     return "\n".join(out)

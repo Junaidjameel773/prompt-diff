@@ -52,5 +52,9 @@ def load_testset(path: Path) -> list[Case]:
                 re.compile(str(raw["expect"]["regex"]))
             except re.error as e:
                 raise TestSetError(f"case {case_id!r}: invalid regex: {e}") from e
+        if "judge" in raw.get("expect", {}):
+            criteria = raw["expect"]["judge"]
+            if not isinstance(criteria, str) or not criteria.strip():
+                raise TestSetError(f"case {case_id!r}: 'judge' must be a non-empty string")
         cases.append(Case(id=case_id, vars=raw.get("vars", {}), expect=raw.get("expect", {})))
     return cases

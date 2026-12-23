@@ -3,11 +3,13 @@
 import json
 import secrets
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from prompt_diff.cache import cached_complete
+from prompt_diff.judge import DEFAULT_CRITERIA, judge
 from prompt_diff.prompts import load_prompt, render
-from prompt_diff.providers import get_provider, parse_model
+from prompt_diff.providers import Provider, get_provider, parse_model
 from prompt_diff.scoring import score, totals
 from prompt_diff.testset import load_testset
 
@@ -18,13 +20,32 @@ class RunError(ValueError):
     """Raised when a saved run cannot be found or read."""
 
 
-def run_ab(testset: Path, variants: dict[str, dict[str, str]], use_cache: bool = True) -> dict:
+def run_ab(
+    testset: Path,
+    variants: dict[str, dict[str, str]],
+    use_cache: bool = True,
+    judge_model: str | None = None,
+    judge_all: bool = False,
+) -> dict:
     """Run variants `a` and `b` over a test set; each is `{"prompt": path, "model": spec}`.
 
     Everything is loaded, resolved, and rendered before the first model call, so a bad prompt
     path, provider name, or missing variable fails fast without spending any API calls.
+
+    With `judge_model`, cases that have `expect.judge` criteria (every case if `judge_all`)
+    also get a `judge` verdict comparing A and B.
     """
+
+    def complete(provider: Provider, provider_name: str, model: str, prompt: str) -> str:
+        if use_cache:
+            return cached_complete(provider, provider_name, model, prompt, {})
+        return provider.complete(prompt, model, {})
+
     cases = load_testset(testset)
+    if judge_model:
+        judge_provider_name, judge_name = parse_model(judge_model)
+        judge_provider = get_provider(judge_provider_name)
+        ask_judge = partial(complete, judge_provider, judge_provider_name, judge_name)
     resolved = {}
     for name, v in variants.items():
         provider_name, model = parse_model(v["model"])
@@ -39,12 +60,11 @@ def run_ab(testset: Path, variants: dict[str, dict[str, str]], use_cache: bool =
     for case, prompts in rendered:
         row = {"id": case.id, "vars": case.vars, "expect": case.expect}
         for name, (_, provider, provider_name, model) in resolved.items():
-            prompt = prompts[name]
-            if use_cache:
-                row[name] = cached_complete(provider, provider_name, model, prompt, {})
-            else:
-                row[name] = provider.complete(prompt, model, {})
+            row[name] = complete(provider, provider_name, model, prompts[name])
         row["score"] = {name: score(row[name], case.expect) for name in resolved}
+        if judge_model and (judge_all or "judge" in case.expect):
+            criteria = case.expect.get("judge", DEFAULT_CRITERIA)
+            row["judge"] = judge(ask_judge, case.id, criteria, case.vars, row["a"], row["b"])
         results.append(row)
 
     now = datetime.now()
@@ -53,6 +73,7 @@ def run_ab(testset: Path, variants: dict[str, dict[str, str]], use_cache: bool =
         "created": now.isoformat(timespec="seconds"),
         "testset": str(testset),
         "variants": variants,
+        "judge_model": judge_model,
         "cases": results,
         "totals": {name: totals(results, name) for name in resolved},
     }
