@@ -144,6 +144,20 @@ change, regenerate it and review the result with `git diff`:
 UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py
 ```
 
+### Releasing
+
+The version lives only in `pyproject.toml`. `.github/workflows/release.yml` runs lint and tests,
+builds, and publishes with [trusted publishing](https://docs.pypi.org/trusted-publishers/), so no
+API token is stored.
+
+1. One-time setup: on PyPI and on TestPyPI, add a trusted publisher for this repository with
+   workflow `release.yml` and environment `pypi` (PyPI) or `testpypi` (TestPyPI).
+2. Bump the version with `uv version X.Y.Z` and merge it.
+3. Optional test release: run the Release workflow by hand (`gh workflow run release.yml`). It
+   publishes to TestPyPI.
+4. Push the tag `vX.Y.Z`, or create a GitHub release with it. It publishes to PyPI, and fails if the
+   tag does not match the version.
+
 ## Roadmap
 
 **v0.1 - Core pipeline**

@@ -1,6 +1,6 @@
 [project]
 name = "prompt-diff"
-version = "0.0.1"
+version = "0.3.0"
 description = "A/B compare prompts or models on a YAML test set, with cached outputs, side-by-side diffs, scoring, and markdown reports."
 readme = "README.md"
 license = "MIT"
