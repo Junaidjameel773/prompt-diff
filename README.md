@@ -31,7 +31,7 @@ them with simple checks, and writes a markdown report you can paste into a PR.
 | A/B runner | Run two prompts or two models over every case; results saved to `.prompt-diff/runs/<run_id>.json` | Available |
 | Side-by-side diff | Terminal view of both outputs with highlighted differences (color on a TTY, `sdiff`-style `\|` `<` `>` markers always) | Available |
 | Exact and regex scoring | `expect.exact` (whitespace-stripped; `ignore_case: true` optional) and `expect.regex` (`re.search`); cases without checks are `unscored` | Available |
-| LLM-judge scoring | Optional model-graded comparison | Planned |
+| LLM-judge scoring | Optional: a model picks `A`, `B`, or `tie` per case (`expect.judge` criteria, or `run --judge` for every case) | Available |
 | Markdown report | Pass rate and wins / losses / ties per variant, then both outputs per case | Available |
 
 ## Architecture
@@ -79,6 +79,12 @@ cases:
 
 Cases without `exact` or `regex` are reported as `unscored`, not failed.
 
+For answers those checks cannot cover, add `judge: "<criteria>"` under `expect` and set a judge
+model with `--judge-model` or `PROMPT_DIFF_JUDGE_MODEL`. Verdicts are listed separately and do not
+change the pass rate. The order in which the judge sees A and B is shuffled per case with a fixed
+seed. A reply that is not `A`, `B`, or `tie` is recorded as `invalid`. Without a judge model, these
+checks are skipped with a warning.
+
 ## Configuration
 
 Set these in your environment (see `.env.example`). Only the key for the provider you use is
@@ -89,7 +95,7 @@ needed; the `fake` provider needs none.
 | `OPENAI_API_KEY` | API key for OpenAI models | unset |
 | `ANTHROPIC_API_KEY` | API key for Anthropic models (`anthropic:<model>`) | unset |
 | `PROMPT_DIFF_CACHE_DIR` | Directory for cached model outputs | `.prompt-diff/cache` |
-| `PROMPT_DIFF_JUDGE_MODEL` | Model used for LLM-judge scoring | unset |
+| `PROMPT_DIFF_JUDGE_MODEL` | `provider:model` used for LLM-judge scoring | unset |
 
 ## Usage
 
@@ -99,6 +105,7 @@ needed; the `fake` provider needs none.
 | `prompt-diff validate PATH` | Validate a YAML test set; exit code 1 on error | Available |
 | `prompt-diff run TESTS --a PROMPT_A --b PROMPT_B --model M` | Run both prompts over the test set (`--no-cache` to skip the cache) | Available |
 | `prompt-diff run TESTS --prompt P --model-a X --model-b Y` | Compare two models on one prompt; models are `provider:model` | Available |
+| `prompt-diff run ... --judge --judge-model M` | LLM-judge every case; without `--judge`, only cases with `expect.judge` | Available |
 | `prompt-diff diff RUN_ID` | Side-by-side view of a saved run with A/B pass/fail per case; `RUN_ID` can be `latest`; `--only-changed` hides identical outputs | Available |
 | `prompt-diff report RUN_ID -o report.md` | Write a markdown report (stdout without `-o`); `RUN_ID` can be `latest` | Available |
 | `prompt-diff cache clear` | Delete cached outputs and print how many were removed | Available |

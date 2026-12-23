@@ -2,6 +2,7 @@
 
 import re
 
+from prompt_diff.judge import judge_summary
 from prompt_diff.runner import describe
 from prompt_diff.scoring import FAIL, PASS, UNSCORED, totals
 
@@ -43,11 +44,14 @@ def render_report(run: dict) -> str:
         f"| B | {_rate(totals(cases, 'b'))} | {wins_b} | {wins_a} | {ties} |",
         "",
         f"Unscored cases: {unscored} of {len(cases)}.",
-        "",
-        "## Cases",
     ]
+    if verdicts := judge_summary(cases):
+        lines += ["", f"Judge verdicts (`{run['judge_model']}`): {verdicts}."]
+    lines += ["", "## Cases"]
     for case in cases:
         lines += ["", f"### {case['id']}"]
+        if "judge" in case:
+            lines += ["", f"**Judge:** {case['judge']}"]
         for name in ("a", "b"):
             lines += ["", f"**{name.upper()}** ({case['score'][name]})", "", _fence(case[name])]
     return "\n".join(lines) + "\n"
