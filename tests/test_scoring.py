@@ -56,5 +56,5 @@ def test_invalid_regex_rejected_by_loader(tmp_path):
     with pytest.raises(TestSetError, match="case 'bad': invalid regex"):
         load_testset(path)
     result = CliRunner().invoke(app, ["validate", str(path)])
-    assert result.exit_code == 1
+    assert result.exit_code == 2
     assert "invalid regex" in result.output

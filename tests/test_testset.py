@@ -42,7 +42,7 @@ def test_cli_validate_ok():
 
 def test_cli_validate_missing_file(tmp_path):
     result = runner.invoke(app, ["validate", str(tmp_path / "nope.yaml")])
-    assert result.exit_code == 1
+    assert result.exit_code == 2
 
 
 def test_cli_version():

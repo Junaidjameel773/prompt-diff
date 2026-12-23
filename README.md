@@ -32,6 +32,7 @@ them with simple checks, and writes a markdown report you can paste into a PR.
 | Side-by-side diff | Terminal view of both outputs with highlighted differences (color on a TTY, `sdiff`-style `\|` `<` `>` markers always) | Available |
 | Exact and regex scoring | `expect.exact` (whitespace-stripped; `ignore_case: true` optional) and `expect.regex` (`re.search`); cases without checks are `unscored` | Available |
 | LLM-judge scoring | Optional: a model picks `A`, `B`, or `tie` per case (`expect.judge` criteria, or `run --judge` for every case) | Available |
+| CI gate | `run --fail-on-regression` exits 1 when B's pass rate is lower than A's | Available |
 | Markdown report | Pass rate and wins / losses / ties per variant, then both outputs per case | Available |
 
 ## Architecture
@@ -102,13 +103,29 @@ needed; the `fake` provider needs none.
 | Command | Description | Status |
 | --- | --- | --- |
 | `prompt-diff version` | Print the installed version | Available |
-| `prompt-diff validate PATH` | Validate a YAML test set; exit code 1 on error | Available |
+| `prompt-diff validate PATH` | Validate a YAML test set; exit code 2 on error | Available |
 | `prompt-diff run TESTS --a PROMPT_A --b PROMPT_B --model M` | Run both prompts over the test set (`--no-cache` to skip the cache) | Available |
 | `prompt-diff run TESTS --prompt P --model-a X --model-b Y` | Compare two models on one prompt; models are `provider:model` | Available |
 | `prompt-diff run ... --judge --judge-model M` | LLM-judge every case; without `--judge`, only cases with `expect.judge` | Available |
+| `prompt-diff run ... --fail-on-regression --max-drop 0.05` | Exit 1 if B's pass rate is lower than A's; `--max-drop` (0 to 1) tolerates a drop | Available |
 | `prompt-diff diff RUN_ID` | Side-by-side view of a saved run with A/B pass/fail per case; `RUN_ID` can be `latest`; `--only-changed` hides identical outputs | Available |
 | `prompt-diff report RUN_ID -o report.md` | Write a markdown report (stdout without `-o`); `RUN_ID` can be `latest` | Available |
 | `prompt-diff cache clear` | Delete cached outputs and print how many were removed | Available |
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | OK |
+| 1 | Regression: B's pass rate dropped by more than `--max-drop` (only with `--fail-on-regression`) |
+| 2 | Usage or config error: bad flags, unreadable files, failed model calls, or no scored cases to gate on |
+
+To gate a prompt change in CI, with A as the current prompt and B as the new one:
+
+```bash
+prompt-diff run tests.yaml --a current.txt --b new.txt --model openai:gpt-4o-mini \
+  --fail-on-regression --max-drop 0.05
+```
 
 ## Development
 

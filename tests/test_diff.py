@@ -85,5 +85,5 @@ def test_cli_diff(tmp_path, monkeypatch):
     assert "Paris              | Lyon" in result.output
     assert "== same" not in result.output
     missing = CliRunner().invoke(app, ["diff", "nope"])
-    assert missing.exit_code == 1
+    assert missing.exit_code == 2
     assert "error: no run 'nope'" in missing.output

@@ -129,7 +129,7 @@ def test_no_judge_model_skips_with_one_warning(fake, flags):
 def test_bad_judge_model_fails_before_any_call(fake, tmp_path):
     args = ["run", "t.yaml", "--a", "a.txt", "--b", "b.txt", "--model", "fake:echo"]
     result = CliRunner().invoke(app, [*args, "--judge-model", "nope:x"])
-    assert result.exit_code == 1
+    assert result.exit_code == 2
     assert "unknown provider 'nope'" in result.output
     assert not (tmp_path / ".prompt-diff").exists()
 

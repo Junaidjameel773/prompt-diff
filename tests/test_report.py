@@ -73,9 +73,9 @@ def test_cli_report_stdout_and_file(tmp_path, monkeypatch):
 def test_cli_report_errors(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     missing = CliRunner().invoke(app, ["report", "nope"])
-    assert missing.exit_code == 1
+    assert missing.exit_code == 2
     assert "error: no run 'nope'" in missing.output
     save_run(RUN, tmp_path / ".prompt-diff" / "runs")
     unwritable = CliRunner().invoke(app, ["report", "latest", "-o", "no/such/dir/r.md"])
-    assert unwritable.exit_code == 1
+    assert unwritable.exit_code == 2
     assert "error:" in unwritable.output
