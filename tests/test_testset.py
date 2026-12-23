@@ -1,9 +1,9 @@
+import tomllib
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from prompt_diff import __version__
 from prompt_diff.cli import app
 from prompt_diff.testset import TestSetError, load_testset
 
@@ -46,5 +46,6 @@ def test_cli_validate_missing_file(tmp_path):
 
 
 def test_cli_version():
+    pyproject = tomllib.loads((EXAMPLE.parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
     result = runner.invoke(app, ["version"])
-    assert result.output.strip() == __version__
+    assert result.output.strip() == pyproject["project"]["version"]
