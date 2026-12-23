@@ -1,0 +1,47 @@
+{
+  "run_id": "20260101-093000-abcd",
+  "created": "2026-01-01T09:30:00",
+  "testset": "tests.yaml",
+  "variants": {
+    "a": {"prompt": "a.txt", "model": "fake:x"},
+    "b": {"prompt": "b.txt", "model": "fake:y"}
+  },
+  "cases": [
+    {
+      "id": "same",
+      "vars": {"question": "Capital of France?"},
+      "expect": {"exact": "Paris"},
+      "a": "Paris",
+      "b": "Paris",
+      "score": {"a": "pass", "b": "pass"}
+    },
+    {
+      "id": "regression",
+      "vars": {"question": "When did Apollo 11 land?"},
+      "expect": {"regex": "1969"},
+      "a": "It landed in 1969.",
+      "b": "It landed on the Moon in the late nineteen sixties, during the Nixon administration.",
+      "score": {"a": "pass", "b": "fail"}
+    },
+    {
+      "id": "added-and-removed-lines",
+      "vars": {},
+      "expect": {},
+      "a": "intro\nonly in A\nshared\nlast",
+      "b": "intro\nshared\nlast\nonly in B",
+      "score": {"a": "unscored", "b": "unscored"}
+    },
+    {
+      "id": "code-block",
+      "vars": {},
+      "expect": {"regex": "x = 1"},
+      "a": "Use x: 1",
+      "b": "```py\nx = 1\n```\n",
+      "score": {"a": "fail", "b": "pass"}
+    }
+  ],
+  "totals": {
+    "a": {"pass": 2, "fail": 1, "unscored": 1},
+    "b": {"pass": 2, "fail": 1, "unscored": 1}
+  }
+}

@@ -1,0 +1,23 @@
+run 20260101-093000-abcd (tests.yaml)
+A: a.txt on fake:x
+B: b.txt on fake:y
+
+== same  A: pass  B: pass
+Paris                                    Paris
+
+== regression  A: pass  B: fail
+It landed in 1969.                     | It landed on the Moon in the late
+                                       | nineteen sixties, during the Nixon
+                                       | administration.
+
+== added-and-removed-lines  A: unscored  B: unscored
+intro                                    intro
+only in A                              <
+shared                                   shared
+last                                     last
+                                       > only in B
+
+== code-block  A: fail  B: pass
+Use x: 1                               | ```py
+                                       > x = 1
+                                       > ```

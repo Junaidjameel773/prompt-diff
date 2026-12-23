@@ -113,6 +113,13 @@ uv run ruff format .       # format
 uv run ruff format --check .
 ```
 
+`tests/golden/` holds the exact expected output of `report` and `diff`. After an intended output
+change, regenerate it and review the result with `git diff`:
+
+```bash
+UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py
+```
+
 ## Roadmap
 
 **v0.1 - Core pipeline**
