@@ -25,6 +25,12 @@ def score(output: str, expect: dict[str, Any]) -> str:
     return PASS if all(checks) else FAIL
 
 
+def pass_rate(counts: dict[str, int]) -> float | None:
+    """Share of scored cases that passed, or None when nothing was scored."""
+    scored = counts[PASS] + counts[FAIL]
+    return counts[PASS] / scored if scored else None
+
+
 def totals(cases: list[dict], variant: str) -> dict[str, int]:
     """Count pass / fail / unscored for one variant over scored run cases."""
     counts = {PASS: 0, FAIL: 0, UNSCORED: 0}

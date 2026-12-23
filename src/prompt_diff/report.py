@@ -4,7 +4,7 @@ import re
 
 from prompt_diff.judge import judge_summary
 from prompt_diff.runner import describe
-from prompt_diff.scoring import FAIL, PASS, UNSCORED, totals
+from prompt_diff.scoring import FAIL, PASS, UNSCORED, pass_rate, totals
 
 
 def _fence(text: str) -> str:
@@ -16,8 +16,8 @@ def _fence(text: str) -> str:
 
 
 def _rate(t: dict[str, int]) -> str:
-    scored = t[PASS] + t[FAIL]
-    return f"{t[PASS]}/{scored} ({t[PASS] / scored:.0%})" if scored else "n/a"
+    rate = pass_rate(t)
+    return "n/a" if rate is None else f"{t[PASS]}/{t[PASS] + t[FAIL]} ({rate:.0%})"
 
 
 def render_report(run: dict) -> str:
