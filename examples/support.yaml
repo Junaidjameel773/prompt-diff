@@ -1,0 +1,25 @@
+# Support replies, one case per check type. Compare the two prompts with:
+#   prompt-diff run examples/support.yaml --a examples/support-a.txt --b examples/support-b.txt \
+#     --model fake:echo
+# Every key is described in the README under "Test set format".
+cases:
+  - id: ticket-number
+    vars:
+      ticket: "4821"
+      message: My parcel arrived damaged. What happens next?
+    expect:
+      regex: "#?4821" # the reply must mention the ticket number
+
+  - id: number-only
+    vars:
+      ticket: "4822"
+      message: What is my ticket number? Reply with the digits only.
+    expect:
+      exact: "4822"
+
+  - id: angry-customer
+    vars:
+      ticket: "4823"
+      message: This is the third time I am asking for a refund!
+    expect:
+      judge: Which reply is calmer and gives a clearer next step? # needs a judge model

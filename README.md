@@ -58,11 +58,35 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 git clone https://github.com/Junaidjameel773/prompt-diff.git
 cd prompt-diff
 uv sync
-uv run prompt-diff validate examples/basic.yaml
-# ok: 2 cases in examples/basic.yaml
 ```
 
-A test set looks like this:
+Then compare the two example prompts. The `fake` provider works offline and needs no API key; it
+returns the prompt itself as the answer.
+
+```bash
+uv run prompt-diff validate examples/support.yaml
+# ok: 3 cases in examples/support.yaml
+
+uv run prompt-diff run examples/support.yaml \
+  --a examples/support-a.txt --b examples/support-b.txt --model fake:echo
+# run 20261224-113220-b1e6: 3 cases, 3 differ
+# A: 0 pass, 2 fail, 1 unscored
+# B: 1 pass, 1 fail, 1 unscored
+# warning: judge checks skipped, set PROMPT_DIFF_JUDGE_MODEL or --judge-model
+# saved .prompt-diff/runs/20261224-113220-b1e6.json
+
+uv run prompt-diff diff latest                 # both outputs side by side
+uv run prompt-diff report latest -o report.md  # markdown report
+```
+
+[`examples/sample-report.md`](examples/sample-report.md) is the report from this run. For real
+answers, set an API key (see [Configuration](#configuration)) and use a model such as
+`--model openai:gpt-4o-mini`. Add `--judge-model openai:gpt-4o-mini` to run the judge check too.
+
+## Test set format
+
+A test set is a YAML file with a non-empty `cases` list. A prompt is a text file with
+`{placeholders}`, filled from the `vars` of each case.
 
 ```yaml
 cases:
@@ -70,21 +94,40 @@ cases:
     vars:
       question: What is the capital of France? Answer with one word.
     expect:
-      exact: Paris        # whitespace-stripped; add `ignore_case: true` if needed
-  - id: year-format
+      exact: paris
+      ignore_case: true
+  - id: apollo-year
     vars:
       question: In what year did Apollo 11 land on the Moon?
     expect:
-      regex: "1969"       # passes when re.search finds a match
+      regex: "1969"
+  - id: explain-tides
+    vars:
+      question: Why does the sea have tides?
+    expect:
+      judge: Which answer is easier for a ten-year-old to understand?
 ```
 
-Cases without `exact` or `regex` are reported as `unscored`, not failed.
+| Case key | Required | Description |
+| --- | --- | --- |
+| `id` | yes | Non-empty string, unique in the file (quote numbers: `"1"`) |
+| `vars` | no | Mapping of values for the prompt placeholders; a placeholder without a value is an error |
+| `expect` | no | Mapping of checks, listed below |
 
-For answers those checks cannot cover, add `judge: "<criteria>"` under `expect` and set a judge
-model with `--judge-model` or `PROMPT_DIFF_JUDGE_MODEL`. Verdicts are listed separately and do not
-change the pass rate. The order in which the judge sees A and B is shuffled per case with a fixed
-seed. A reply that is not `A`, `B`, or `tie` is recorded as `invalid`. Without a judge model, these
-checks are skipped with a warning.
+| `expect` key | Type | Description |
+| --- | --- | --- |
+| `exact` | string | Output must equal this text; whitespace at both ends is ignored |
+| `ignore_case` | boolean | Makes `exact` case-insensitive (default `false`); does not affect `regex` |
+| `regex` | string | Passes when Python's `re.search` finds a match; use `(?i)` to ignore case |
+| `judge` | string | Criteria for the LLM judge to compare A and B |
+
+- With both `exact` and `regex`, both must pass. With neither, the case is `unscored`, not failed.
+- Quote `exact` values that YAML would convert, such as `"yes"` or `"007"`.
+- `judge` needs a judge model, set with `--judge-model` or `PROMPT_DIFF_JUDGE_MODEL`. Without one,
+  these checks are skipped with a warning.
+- Judge verdicts are `A`, `B`, or `tie`; any other reply is recorded as `invalid`. They are listed
+  separately and do not change the pass rate. The order in which the judge sees A and B is shuffled
+  per case with a fixed seed.
 
 ## Configuration
 
@@ -168,9 +211,10 @@ cache, A/B runner.
 Exact and regex scorers, side-by-side terminal diff, markdown report, Anthropic provider.
 
 **v0.3 - Ship-ready**
-Optional LLM-judge scorer, config file, end-to-end tests, docs and examples, PyPI release.
+Optional LLM-judge scorer, exit codes for CI, docs and examples, PyPI release.
 
-See [milestones](https://github.com/Junaidjameel773/prompt-diff/milestones) for the issue breakdown.
+See [milestones](https://github.com/Junaidjameel773/prompt-diff/milestones) for the issue breakdown
+and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## License
 
