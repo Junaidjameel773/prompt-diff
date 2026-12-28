@@ -78,7 +78,7 @@ wheels = [
 ]
 
 [[package]]
-name = "prompt-diff"
+name = "prompt-diff-kit"
 version = "0.3.0"
 source = { editable = "." }
 dependencies = [

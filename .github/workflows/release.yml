@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags: ["v*"] # publishes to PyPI
-  workflow_dispatch: # test release, publishes to TestPyPI
+  workflow_dispatch: # dry run: build and smoke test only, no publish
 
 permissions:
   contents: read
@@ -39,8 +39,9 @@ jobs:
 
   publish:
     needs: build
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'push' && 'pypi' || 'testpypi' }}
+    environment: pypi
     permissions:
       id-token: write # PyPI trusted publishing, no API token
     steps:
@@ -52,5 +53,3 @@ jobs:
           name: dist
           path: dist/
       - run: uv publish --trusted-publishing always
-        env:
-          UV_PUBLISH_URL: ${{ github.event_name == 'push' && 'https://upload.pypi.org/legacy/' || 'https://test.pypi.org/legacy/' }}

@@ -1,5 +1,5 @@
 [project]
-name = "prompt-diff"
+name = "prompt-diff-kit"
 version = "0.3.0"
 description = "A/B compare prompts or models on a YAML test set, with cached outputs, side-by-side diffs, scoring, and markdown reports."
 readme = "README.md"
@@ -34,3 +34,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv.build-backend]
+# PyPI name is prompt-diff-kit; the import package stays prompt_diff.
+module-name = "prompt_diff"
