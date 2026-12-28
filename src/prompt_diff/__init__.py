@@ -2,4 +2,4 @@
 
 from importlib.metadata import version
 
-__version__ = version("prompt-diff")  # single source: pyproject.toml
+__version__ = version("prompt-diff-kit")  # single source: pyproject.toml

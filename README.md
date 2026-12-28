@@ -52,7 +52,15 @@ flowchart LR
 
 ## Quick start
 
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+Install from PyPI (the package is `prompt-diff-kit`, the command is `prompt-diff`):
+
+```bash
+pip install prompt-diff-kit       # or: uv tool install prompt-diff-kit
+prompt-diff version
+```
+
+To run the examples below from a checkout instead, you need Python 3.11+ and
+[uv](https://docs.astral.sh/uv/):
 
 ```bash
 git clone https://github.com/Junaidjameel773/prompt-diff.git
@@ -193,11 +201,14 @@ The version lives only in `pyproject.toml`. `.github/workflows/release.yml` runs
 builds, and publishes with [trusted publishing](https://docs.pypi.org/trusted-publishers/), so no
 API token is stored.
 
-1. One-time setup: on PyPI and on TestPyPI, add a trusted publisher for this repository with
-   workflow `release.yml` and environment `pypi` (PyPI) or `testpypi` (TestPyPI).
+The PyPI project is `prompt-diff-kit`: `prompt-diff` is rejected by PyPI as too similar to the
+existing `promptdiff`.
+
+1. One-time setup: on PyPI, add a trusted publisher for project `prompt-diff-kit`, this repository,
+   workflow `release.yml` and environment `pypi`.
 2. Bump the version with `uv version X.Y.Z` and merge it.
-3. Optional test release: run the Release workflow by hand (`gh workflow run release.yml`). It
-   publishes to TestPyPI.
+3. Optional dry run: run the Release workflow by hand (`gh workflow run release.yml`). It lints,
+   tests, builds and smoke-tests the wheel, but does not publish.
 4. Push the tag `vX.Y.Z`, or create a GitHub release with it. It publishes to PyPI, and fails if the
    tag does not match the version.
 
